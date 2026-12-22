@@ -53,6 +53,7 @@ export default function App() {
   const [activeModule, setActiveModule] = useState('Dashboard');
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [settings, setSettings] = useState<SettingsType>(DEFAULT_SETTINGS);
+  const [userRole, setUserRole] = useState<'Admin'|'Manager'|'Accountant'|'Staff'>('Admin');
 
   // Listen to Auth State
   useEffect(() => {
@@ -81,6 +82,16 @@ export default function App() {
       }
     };
     loadSettings();
+    (async () => {
+      try {
+        const uDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (uDoc.exists() && uDoc.data().role) {
+          setUserRole(uDoc.data().role);
+        } else {
+          await setDoc(doc(db, 'users', currentUser.uid), { email: currentUser.email, role: 'Admin' }, { merge: true });
+        }
+      } catch (err) { console.error('Role load error:', err); }
+    })();
   }, [currentUser]);
 
   const handleLogout = async () => {
@@ -109,7 +120,13 @@ export default function App() {
   }
 
   // Navigation Items
-  const navItems = [
+  const ROLE_MODULES: Record<string, string[]> = {
+    Admin: ['Dashboard','Sales','Inventory','Purchase','Accounts','Customers','Suppliers','Employees','Reports','Settings'],
+    Manager: ['Dashboard','Sales','Inventory','Purchase','Customers','Suppliers','Employees','Reports'],
+    Accountant: ['Dashboard','Sales','Purchase','Accounts','Customers','Suppliers','Reports'],
+    Staff: ['Dashboard','Sales','Inventory','Customers'],
+  };
+  const allNavItems = [
     { name: 'Dashboard', icon: LayoutDashboard },
     { name: 'Sales', icon: FileText },
     { name: 'Inventory', icon: Boxes },
@@ -121,6 +138,7 @@ export default function App() {
     { name: 'Reports', icon: Layers },
     { name: 'Settings', icon: SettingsIcon },
   ];
+  const navItems = allNavItems.filter(i => (ROLE_MODULES[userRole] || ROLE_MODULES.Staff).includes(i.name));
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col antialiased selection:bg-cyan-500 selection:text-white">
@@ -159,7 +177,7 @@ export default function App() {
               {currentUser.email || 'Admin User'}
             </span>
             <span className="text-[10px] text-cyan-400 font-mono">
-              Role: Authenticated User
+              Role: {userRole}
             </span>
           </div>
 
