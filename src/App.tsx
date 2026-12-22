@@ -14,6 +14,7 @@ import { Suppliers } from './components/Suppliers';
 import { Employees } from './components/Employees';
 import { Reports } from './components/Reports';
 import { Settings } from './components/Settings';
+import { DataImport } from './components/DataImport';
 
 import {
   LayoutDashboard,
@@ -30,7 +31,8 @@ import {
   X,
   LogOut,
   ShieldCheck,
-  ChevronRight
+  ChevronRight,
+  Upload
 } from 'lucide-react';
 
 const DEFAULT_SETTINGS: SettingsType = {
@@ -121,8 +123,8 @@ export default function App() {
 
   // Navigation Items
   const ROLE_MODULES: Record<string, string[]> = {
-    Admin: ['Dashboard','Sales','Inventory','Purchase','Accounts','Customers','Suppliers','Employees','Reports','Settings'],
-    Manager: ['Dashboard','Sales','Inventory','Purchase','Customers','Suppliers','Employees','Reports'],
+    Admin: ['Dashboard','Sales','Inventory','Purchase','Accounts','Customers','Suppliers','Employees','Reports','Settings','Data Import'],
+    Manager: ['Dashboard','Sales','Inventory','Purchase','Customers','Suppliers','Employees','Reports','Data Import'],
     Accountant: ['Dashboard','Sales','Purchase','Accounts','Customers','Suppliers','Reports'],
     Staff: ['Dashboard','Sales','Inventory','Customers'],
   };
@@ -136,6 +138,7 @@ export default function App() {
     { name: 'Suppliers', icon: Truck },
     { name: 'Employees', icon: UserCheck },
     { name: 'Reports', icon: Layers },
+    { name: 'Data Import', icon: Upload },
     { name: 'Settings', icon: SettingsIcon },
   ];
   const navItems = allNavItems.filter(i => (ROLE_MODULES[userRole] || ROLE_MODULES.Staff).includes(i.name));
@@ -342,6 +345,7 @@ export default function App() {
           {activeModule === 'Employees' && <Employees settings={settings} />}
 
           {activeModule === 'Reports' && <Reports settings={settings} />}
+          {activeModule === 'Data Import' && <DataImport />}
 
           {activeModule === 'Settings' && (
             <Settings settings={settings} onUpdateSettings={s => setSettings(s)} />
