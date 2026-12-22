@@ -36,7 +36,7 @@ jobs:
       - name: Install and build web app
         run: |
           npm install --no-audit --no-fund
-          npm install @capawesome/capacitor-google-sign-in --no-audit --no-fund
+          npm install @capawesome/capacitor-google-sign-in@7 --no-audit --no-fund --legacy-peer-deps
           npm run build
           npx cap add android || true
           npx cap sync android
