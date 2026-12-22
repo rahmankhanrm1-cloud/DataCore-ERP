@@ -1,5 +1,5 @@
 import React from 'react';
-import { Printer, X, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { Printer, X, CheckCircle, Clock, AlertTriangle, MessageCircle } from 'lucide-react';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { Settings } from '../types';
 
@@ -28,6 +28,15 @@ export const PrintInvoiceModal: React.FC<PrintInvoiceModalProps> = ({
     window.print();
   };
 
+  const handleWhatsApp = () => {
+    const total = data.total ?? data.grandTotal ?? 0;
+    const text = encodeURIComponent(
+      `Assalamu alaikum ${partyName || ''},\nYour ${docTitle.toLowerCase()} ${docNumber} from ${settings.companyName} is ready.\nTotal: ${formatCurrency(total, settings.currency)}\nThank you.`
+    );
+    const phone = (partyMobile || '').replace(/[^0-9]/g, '');
+    window.open(phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`, '_blank');
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs overflow-y-auto">
       {/* Modal Container */}
@@ -47,6 +56,13 @@ export const PrintInvoiceModal: React.FC<PrintInvoiceModalProps> = ({
             >
               <Printer size={16} />
               <span>Print / Download PDF</span>
+            </button>
+            <button
+              onClick={handleWhatsApp}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 transition cursor-pointer"
+            >
+              <MessageCircle size={16} />
+              <span>WhatsApp</span>
             </button>
             <button
               onClick={onClose}
