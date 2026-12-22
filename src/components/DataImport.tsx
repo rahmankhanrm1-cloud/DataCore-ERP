@@ -13,6 +13,8 @@ export const DataImport: React.FC = () => {
   const [kind, setKind] = useState<'products'|'customers'|'suppliers'>('products');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rows, setRows] = useState<any[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
 
   const downloadTemplate = () => {
     const blob = new Blob([TEMPLATES[kind]], { type: 'text/csv' });
@@ -25,16 +27,29 @@ export const DataImport: React.FC = () => {
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setBusy(true); setStatus('Reading file...');
     try {
       const text = await file.text();
       const lines = text.split(/\r?\n/).filter(l => l.trim());
-      const headers = lines[0].split(',').map(h => h.trim());
-      let count = 0;
-      for (const line of lines.slice(1)) {
+      const hdrs = lines[0].split(',').map(h => h.trim());
+      const parsed = lines.slice(1).map(line => {
         const values = line.split(',').map(v => v.trim());
         const row: any = {};
-        headers.forEach((h, i) => { row[h] = values[i] ?? ''; });
+        hdrs.forEach((h, i) => { row[h] = values[i] ?? ''; });
+        return row;
+      }).filter(r => r.name);
+      setHeaders(hdrs);
+      setRows(parsed);
+      setStatus(`📋 ${parsed.length} rows loaded. Check and edit below, then press Import.`);
+    } catch (err: any) {
+      setStatus(`⚠️ Could not read file: ${err.message || err}`);
+    } finally { e.target.value = ''; }
+  };
+
+  const importRows = async () => {
+    setBusy(true); setStatus('Importing...');
+    try {
+      let count = 0;
+      for (const row of rows) {
         if (!row.name) continue;
         if (kind === 'products') {
           await addDoc(collection(db, 'products'), {
@@ -55,9 +70,10 @@ export const DataImport: React.FC = () => {
         count++;
       }
       setStatus(`✅ ${count} ${kind} imported successfully.`);
+      setRows([]); setHeaders([]);
     } catch (err: any) {
       setStatus(`⚠️ Import failed: ${err.message || err}`);
-    } finally { setBusy(false); e.target.value = ''; }
+    } finally { setBusy(false); }
   };
 
   return (
@@ -82,6 +98,39 @@ export const DataImport: React.FC = () => {
       {status && <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-sm text-slate-200 flex items-center gap-2">
         {status.startsWith('✅') ? <CheckCircle size={16} className="text-emerald-400"/> : <AlertTriangle size={16} className="text-amber-400"/>}{status}
       </div>}
+      {rows.length > 0 && (
+        <div className="space-y-3">
+          <div className="overflow-x-auto bg-slate-900 border border-slate-800 rounded-xl">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-slate-400 border-b border-slate-800">
+                {headers.map(h => <th key={h} className="px-3 py-2 capitalize">{h}</th>)}
+                <th className="px-3 py-2"></th>
+              </tr></thead>
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr key={i} className="border-b border-slate-800/60">
+                    {headers.map(h => (
+                      <td key={h} className="px-2 py-1">
+                        <input value={row[h] ?? ''} onChange={e => {
+                          const copy = [...rows]; copy[i] = { ...copy[i], [h]: e.target.value }; setRows(copy);
+                        }} className="w-full min-w-[90px] bg-slate-800 text-white rounded-lg px-2 py-1.5 outline-none focus:ring-1 focus:ring-cyan-500"/>
+                      </td>
+                    ))}
+                    <td className="px-2 py-1">
+                      <button onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                        className="text-rose-400 hover:text-rose-300 px-2 cursor-pointer" title="Delete row">✕</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button onClick={importRows} disabled={busy}
+            className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-5 py-2.5 rounded-xl text-sm font-medium cursor-pointer">
+            {busy ? 'Importing...' : `Import ${rows.length} rows into app`}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
